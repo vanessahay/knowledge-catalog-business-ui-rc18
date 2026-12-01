@@ -36,7 +36,7 @@ export interface Rc18Evidence {
   valor: string;
 }
 
-/** Recurso do Google Cloud com que a instituição produz a evidência de uma dimensão. */
+/** Explicação de como a métrica de uma dimensão é calculada a partir das fontes coletadas. */
 export interface Rc18Medicao {
   recurso: string;
   acao: string;

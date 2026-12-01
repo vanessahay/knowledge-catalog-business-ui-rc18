@@ -61,8 +61,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Cobre apenas a indicação, no catálogo de dados, de a quem dirigir demandas sobre a informação. O local de disponibilização ao usuário, os prazos e o tratamento especial às pessoas com deficiência precisam ser evidenciados pela instituição.',
     medicao: [
-      { recurso: 'Knowledge Catalog — aspecto contacts', acao: 'Registrar, na entrada de cada tabela, quem atende demandas sobre a informação.' },
-      { recurso: 'Knowledge Catalog — aspecto overview', acao: 'Documentar onde a informação fica disponível, como pedir acesso e os prazos.' },
+      {
+        recurso: 'Fórmula (Knowledge Catalog — aspecto contacts)',
+        acao: '(Tabelas com ao menos um contato com nome ou identificador em identities ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL).',
+      },
+      {
+        recurso: 'Ausências e erros',
+        acao: 'Tabela sem entrada no catálogo (404) conta no denominador como sem contatos. Tabelas cuja leitura falhou ficam fora do cálculo e aparecem como não verificadas.',
+      },
     ],
   },
   {
@@ -80,7 +86,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Regras de validação são aproximações: a aderência à realidade também exige reconciliação com os sistemas internos.',
     medicao: [
-      { recurso: 'Dataplex — regras de qualidade (ACCURACY, VALIDITY)', acao: 'Validar formato, faixa e domínio dos campos; reconciliar com o sistema de origem por meio de regra SQL que consulta a tabela de origem.' },
+      {
+        recurso: 'Fórmula (Dataplex DataScans)',
+        acao: '(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões ACCURACY, VALIDITY e ACURACIA.',
+      },
+      {
+        recurso: 'Regras incluídas e excluídas',
+        acao: 'Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo.',
+      },
     ],
   },
   {
@@ -97,8 +110,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Não há regras marcadas com a dimensão ADAPTABILIDADE no escopo. É um atributo de arquitetura e de processo: o painel só mostra o resultado dos testes de geração fora da rotina que a instituição registrar.',
     medicao: [
-      { recurso: 'BigQuery — tabela de controle', acao: 'Registrar cada teste de geração da informação fora da rotina (demanda não periódica, mudança regulamentar, contingência), com início, entrega, prazo e resultado.' },
-      { recurso: 'Dataplex — regras de qualidade (ADAPTABILIDADE)', acao: 'Asserções SQL que verificam se há teste bem-sucedido de cada cenário dentro da janela definida pela instituição.' },
+      {
+        recurso: 'Fórmula (Dataplex DataScans — dimensão personalizada)',
+        acao: '(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = ADAPTABILIDADE.',
+      },
+      {
+        recurso: 'Sem fonte automática',
+        acao: 'O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, asserções SQL sobre tabelas de controle). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado.',
+      },
     ],
   },
   {
@@ -115,8 +134,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Cobre apenas a documentação técnica (dicionário de dados). A clareza da informação entregue ao usuário não é avaliada.',
     medicao: [
-      { recurso: 'BigQuery — descrições', acao: 'Descrever tabelas e colunas (dicionário de dados).' },
-      { recurso: 'Knowledge Catalog — aspecto overview', acao: 'Documentar o conteúdo e o uso da informação na entrada da tabela.' },
+      {
+        recurso: 'Fórmula (BigQuery — metadados de schema)',
+        acao: '(Colunas com description preenchida ÷ total de colunas) × 100, somando todas as tabelas do escopo com metadados lidos (tables.get), incluindo campos aninhados.',
+      },
+      {
+        recurso: 'Evidências complementares e exclusões',
+        acao: 'Tabelas com descrição e tabelas com o aspecto overview no Knowledge Catalog aparecem apenas nas evidências (fora do percentual). Tabelas sem leitura de metadados ficam fora do cálculo e aparecem como não verificadas.',
+      },
     ],
   },
   {
@@ -134,8 +159,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'A definição padronizada ajuda a comparar informações, mas não comprova que valores de períodos, regiões ou domínios diferentes são comparáveis: isso depende de regras de padronização marcadas com a dimensão COMPARABILIDADE.',
     medicao: [
-      { recurso: 'Knowledge Catalog — glossário de negócios', acao: 'Vincular tabelas e colunas a termos com definição padronizada.' },
-      { recurso: 'Dataplex — regras de qualidade (COMPARABILIDADE)', acao: 'Verificar domínios padronizados contra tabelas de referência, série sem lacunas entre períodos e unidade ou moeda única.' },
+      {
+        recurso: 'Regras de qualidade (Dataplex DataScans)',
+        acao: 'Quando há regras executadas com dimension = COMPARABILIDADE, o indicador principal é (regras ativas aprovadas ÷ executadas) × 100 na última execução do scan ativo de cada tabela (regras suspensas e sem execução ficam fora).',
+      },
+      {
+        recurso: 'Glossário (Knowledge Catalog — lookupEntryLinks)',
+        acao: '(Tabelas com ao menos um vínculo do tipo definition a um termo de glossário ÷ tabelas consultadas no catálogo) × 100, lendo até 50 vínculos por tabela (na tabela ou nas colunas). Tabela sem entrada (404) conta como sem vínculos; não lidas ficam fora do cálculo.',
+      },
     ],
   },
   {
@@ -152,7 +183,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Mede apenas os campos e as tabelas com regras configuradas; não verifica se todos os aspectos requeridos pelo demandante foram atendidos.',
     medicao: [
-      { recurso: 'Dataplex — regras de qualidade (COMPLETENESS, VOLUME)', acao: 'Verificar campos obrigatórios preenchidos e volume esperado de registros.' },
+      {
+        recurso: 'Fórmula (Dataplex DataScans)',
+        acao: '(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões COMPLETENESS, VOLUME e COMPLETUDE.',
+      },
+      {
+        recurso: 'Regras incluídas e excluídas',
+        acao: 'Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo.',
+      },
     ],
   },
   {
@@ -168,8 +206,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Não há regras marcadas com a dimensão CONFIABILIDADE no escopo. A definição trata de revisões: exige comparar o dado revisado com o valor inicialmente prestado.',
     medicao: [
-      { recurso: 'BigQuery — snapshot de tabela', acao: 'Guardar a versão informada no momento da remessa (cópia somente leitura).' },
-      { recurso: 'Dataplex — regras de qualidade (CONFIABILIDADE)', acao: 'Comparar a versão revisada com o snapshot e apontar desvios acima do limite definido pela instituição.' },
+      {
+        recurso: 'Fórmula (Dataplex DataScans — dimensão personalizada)',
+        acao: '(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = CONFIABILIDADE.',
+      },
+      {
+        recurso: 'Sem fonte automática',
+        acao: 'O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, comparações contra um snapshot da versão informada). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado.',
+      },
     ],
   },
   {
@@ -187,7 +231,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'A consistência entre fontes distintas depende de regras de reconciliação definidas pela instituição.',
     medicao: [
-      { recurso: 'Dataplex — regras de qualidade (CONSISTENCY, UNIQUENESS)', acao: 'Verificar chaves sem duplicidade e reconciliar a mesma informação entre fontes por meio de regra SQL.' },
+      {
+        recurso: 'Fórmula (Dataplex DataScans)',
+        acao: '(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões CONSISTENCY, UNIQUENESS e CONSISTENCIA.',
+      },
+      {
+        recurso: 'Regras incluídas e excluídas',
+        acao: 'Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo.',
+      },
     ],
   },
   {
@@ -204,8 +255,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Não há regras marcadas com a dimensão INTEGRIDADE no escopo. Depende dos controles da instituição contra modificação não autorizada ou acidental e das suas trilhas de verificação.',
     medicao: [
-      { recurso: 'BigQuery — hash por registro', acao: 'Gravar na carga um hash do conteúdo de cada registro.' },
-      { recurso: 'Dataplex — regras de qualidade (INTEGRIDADE)', acao: 'Conferir o conteúdo com o hash e exigir revisão registrada para toda diferença em relação à versão informada.' },
+      {
+        recurso: 'Fórmula (Dataplex DataScans — dimensão personalizada)',
+        acao: '(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = INTEGRIDADE.',
+      },
+      {
+        recurso: 'Sem fonte automática',
+        acao: 'O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, conferência de hash e de revisões autorizadas). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado.',
+      },
     ],
   },
   {
@@ -222,7 +279,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'Cobre apenas as transformações registradas no Google Cloud. Os trechos fora da plataforma (sistemas de origem e entrega ao usuário final) precisam ser documentados pela instituição.',
     medicao: [
-      { recurso: 'Data Lineage API', acao: 'Manter a API ativada: os jobs do BigQuery que gravam a tabela registram a origem. Etapas fora do Google Cloud podem ser registradas pela mesma API.' },
+      {
+        recurso: 'Fórmula (Data Lineage API — searchLinks)',
+        acao: '(Tabelas com ao menos uma origem upstream registrada ÷ tabelas consultadas na Data Lineage API) × 100, lendo a primeira página de elos (até 50) na localização da tabela.',
+      },
+      {
+        recurso: 'Tratamento de erros',
+        acao: 'Quando os metadados do BigQuery não puderam ser lidos (localização desconhecida) ou a consulta falhou, a tabela fica fora do cálculo e aparece como não verificada.',
+      },
     ],
   },
   {
@@ -240,7 +304,14 @@ const DIMENSIONS = Object.freeze([
     lacuna:
       'O uso técnico da tabela não comprova que a informação é útil para a tomada de decisões pelos usuários; a contagem de consultas é a informada pelo catálogo e pode incluir consultas automatizadas.',
     medicao: [
-      { recurso: 'Knowledge Catalog — aspecto usage', acao: 'Preenchido pelo próprio catálogo com as consultas feitas às tabelas do BigQuery.' },
+      {
+        recurso: 'Fórmula (Knowledge Catalog — aspecto usage)',
+        acao: '(Tabelas com total_queries maior que zero no intervalo 30d ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL).',
+      },
+      {
+        recurso: 'Sinal informativo e ausências',
+        acao: 'Nunca gera lacuna de governança. Tabelas sem a métrica informada (ou sem entrada 404) entram no denominador e são contadas à parte nas evidências; falhas de leitura ficam fora do cálculo.',
+      },
     ],
   },
   {
@@ -257,7 +328,14 @@ const DIMENSIONS = Object.freeze([
       'Percentual de regras de atualidade aprovadas (dimensão FRESHNESS), quando existirem. A data da última modificação das tabelas é exibida apenas como informação.',
     lacuna: 'O cumprimento dos prazos de remessa ao Banco Central do Brasil não é observável nesta plataforma.',
     medicao: [
-      { recurso: 'Dataplex — regras de qualidade (FRESHNESS)', acao: 'Verificar se a carga mais recente está dentro do prazo e se o intervalo entre a data do fato e a disponibilização respeita o limite definido pela instituição.' },
+      {
+        recurso: 'Fórmula (Dataplex DataScans)',
+        acao: '(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões FRESHNESS, TIMELINESS e TEMPESTIVIDADE (regras suspensas e sem execução ficam fora).',
+      },
+      {
+        recurso: 'Data de modificação (BigQuery — tables.get)',
+        acao: 'O campo lastModifiedTime das tabelas lidas aparece apenas nas evidências coletadas e não entra no cálculo do percentual.',
+      },
     ],
   },
 ]);

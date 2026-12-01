@@ -85,7 +85,7 @@ describe('RC18DimensionsOverview', () => {
     expect(onShowDimensionRules).toHaveBeenCalledWith('comparabilidade', false);
   });
 
-  it('abre e fecha a gaveta lateral de detalhes (diálogo com nome acessível) com fontes, lacuna e como medir no Google Cloud', () => {
+  it('abre e fecha a gaveta lateral de detalhes (diálogo com nome acessível) com fontes, lacuna e como a métrica foi calculada', () => {
     const onShowDimensionRules = vi.fn();
     renderOverview(demoOverview, { onShowDimensionRules });
 
@@ -93,7 +93,9 @@ describe('RC18DimensionsOverview', () => {
     fireEvent.click(within(confiabilidade).getByRole('button', { name: /Detalhes de Confiabilidade/ }));
 
     const drawer = screen.getByRole('dialog', { name: 'Confiabilidade' });
-    expect(within(drawer).getByText(/Como medir no Google Cloud/i)).toBeVisible();
+    expect(within(drawer).getByText(/Como essa métrica foi calculada/i)).toBeVisible();
+    expect(within(drawer).queryByText(/Como medir no Google Cloud/i)).toBeNull();
+    expect(within(drawer).getByText(/Regras ativas aprovadas ÷ regras ativas executadas/i)).toBeVisible();
     expect(within(drawer).getByText('CONFIABILIDADE')).toBeVisible();
 
     fireEvent.click(within(drawer).getByRole('button', { name: /Ver 1 falha/i }));

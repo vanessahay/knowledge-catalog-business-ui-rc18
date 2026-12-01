@@ -241,17 +241,21 @@ const RC18DimensionDrawer: React.FC<Props> = ({ dimension: d, onClose, onShowRul
             </Section>
 
             {(d.medicao ?? []).length > 0 && (
-              <Section title="Como medir no Google Cloud">
+              <Section title="Como essa métrica foi calculada">
                 <Box component="ul" sx={{ m: 0, pl: '18px', color: '#444746', fontSize: '12.5px' }}>
                   {(d.medicao ?? []).map((m) => (
                     <li key={m.recurso} style={{ marginBottom: '6px' }}>
                       <strong>{m.recurso}:</strong> {m.acao}
                     </li>
                   ))}
+                  {d.categoria === 'governanca' && d.regras.executadas > 0 && (
+                    <li style={{ marginBottom: '6px' }}>
+                      <strong>Regras de DataScan ({d.dqDimensions.join(', ')}):</strong>{' '}
+                      (Regras ativas aprovadas ÷ executadas) × 100 na última execução do scan ativo de cada tabela;
+                      qualquer regra reprovada marca falhas no cartão.
+                    </li>
+                  )}
                 </Box>
-                <Typography sx={{ fontSize: '12px', color: '#575757', mt: '4px' }}>
-                  Regras e comandos de exemplo: pasta rc18-kit do repositório.
-                </Typography>
               </Section>
             )}
           </Box>

@@ -218,9 +218,9 @@ Quando a listagem não pôde ser lida, a linha mostra apenas "Listagem de DataSc
 ### Cartões das dimensões
 
 Cada cartão mostra o nome, a situação e o indicador principal. O botão **Detalhes** abre uma gaveta com o que é
-medido, a coleta, as fontes, o limite do indicador, as evidências e como medir no Google Cloud. Os textos fixos vêm de
-[`backend/rc18/dimensions.js`](backend/rc18/dimensions.js); as evidências vêm da coleta. **Ver falhas** ou **Ver
-regras** abre a lista de regras filtrada pela dimensão.
+medido, a coleta, as fontes, o limite do indicador, as evidências e como essa métrica foi calculada. Os textos fixos
+vêm de [`backend/rc18/dimensions.js`](backend/rc18/dimensions.js); as evidências vêm da coleta. **Ver falhas** ou
+**Ver regras** abre a lista de regras filtrada pela dimensão.
 
 A situação de cada cartão segue estas regras (entre parênteses, o valor de `situacao` na API):
 

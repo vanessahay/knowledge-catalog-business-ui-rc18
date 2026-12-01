@@ -96,12 +96,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — aspecto contacts",
-            "acao": "Registrar, na entrada de cada tabela, quem atende demandas sobre a informação."
+            "recurso": "Fórmula (Knowledge Catalog — aspecto contacts)",
+            "acao": "(Tabelas com ao menos um contato com nome ou identificador em identities ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL)."
           },
           {
-            "recurso": "Knowledge Catalog — aspecto overview",
-            "acao": "Documentar onde a informação fica disponível, como pedir acesso e os prazos."
+            "recurso": "Ausências e erros",
+            "acao": "Tabela sem entrada no catálogo (404) conta no denominador como sem contatos. Tabelas cuja leitura falhou ficam fora do cálculo e aparecem como não verificadas."
           }
         ],
         "evidencias": []
@@ -147,8 +147,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (ACCURACY, VALIDITY)",
-            "acao": "Validar formato, faixa e domínio dos campos; reconciliar com o sistema de origem por meio de regra SQL que consulta a tabela de origem."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões ACCURACY, VALIDITY e ACURACIA."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": [
@@ -189,12 +193,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — tabela de controle",
-            "acao": "Registrar cada teste de geração da informação fora da rotina (demanda não periódica, mudança regulamentar, contingência), com início, entrega, prazo e resultado."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = ADAPTABILIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (ADAPTABILIDADE)",
-            "acao": "Asserções SQL que verificam se há teste bem-sucedido de cada cenário dentro da janela definida pela instituição."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, asserções SQL sobre tabelas de controle). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": []
@@ -240,12 +244,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — descrições",
-            "acao": "Descrever tabelas e colunas (dicionário de dados)."
+            "recurso": "Fórmula (BigQuery — metadados de schema)",
+            "acao": "(Colunas com description preenchida ÷ total de colunas) × 100, somando todas as tabelas do escopo com metadados lidos (tables.get), incluindo campos aninhados."
           },
           {
-            "recurso": "Knowledge Catalog — aspecto overview",
-            "acao": "Documentar o conteúdo e o uso da informação na entrada da tabela."
+            "recurso": "Evidências complementares e exclusões",
+            "acao": "Tabelas com descrição e tabelas com o aspecto overview no Knowledge Catalog aparecem apenas nas evidências (fora do percentual). Tabelas sem leitura de metadados ficam fora do cálculo e aparecem como não verificadas."
           }
         ],
         "evidencias": [
@@ -308,12 +312,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — glossário de negócios",
-            "acao": "Vincular tabelas e colunas a termos com definição padronizada."
+            "recurso": "Regras de qualidade (Dataplex DataScans)",
+            "acao": "Quando há regras executadas com dimension = COMPARABILIDADE, o indicador principal é (regras ativas aprovadas ÷ executadas) × 100 na última execução do scan ativo de cada tabela (regras suspensas e sem execução ficam fora)."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (COMPARABILIDADE)",
-            "acao": "Verificar domínios padronizados contra tabelas de referência, série sem lacunas entre períodos e unidade ou moeda única."
+            "recurso": "Glossário (Knowledge Catalog — lookupEntryLinks)",
+            "acao": "(Tabelas com ao menos um vínculo do tipo definition a um termo de glossário ÷ tabelas consultadas no catálogo) × 100, lendo até 50 vínculos por tabela (na tabela ou nas colunas). Tabela sem entrada (404) conta como sem vínculos; não lidas ficam fora do cálculo."
           }
         ],
         "evidencias": [
@@ -368,8 +372,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (COMPLETENESS, VOLUME)",
-            "acao": "Verificar campos obrigatórios preenchidos e volume esperado de registros."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões COMPLETENESS, VOLUME e COMPLETUDE."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": [
@@ -420,12 +428,12 @@
         "porRegrasPersonalizadas": true,
         "medicao": [
           {
-            "recurso": "BigQuery — snapshot de tabela",
-            "acao": "Guardar a versão informada no momento da remessa (cópia somente leitura)."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = CONFIABILIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (CONFIABILIDADE)",
-            "acao": "Comparar a versão revisada com o snapshot e apontar desvios acima do limite definido pela instituição."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, comparações contra um snapshot da versão informada). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": [
@@ -476,8 +484,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (CONSISTENCY, UNIQUENESS)",
-            "acao": "Verificar chaves sem duplicidade e reconciliar a mesma informação entre fontes por meio de regra SQL."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões CONSISTENCY, UNIQUENESS e CONSISTENCIA."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": [
@@ -528,12 +540,12 @@
         "porRegrasPersonalizadas": true,
         "medicao": [
           {
-            "recurso": "BigQuery — hash por registro",
-            "acao": "Gravar na carga um hash do conteúdo de cada registro."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = INTEGRIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (INTEGRIDADE)",
-            "acao": "Conferir o conteúdo com o hash e exigir revisão registrada para toda diferença em relação à versão informada."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, conferência de hash e de revisões autorizadas). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": [
@@ -583,8 +595,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Data Lineage API",
-            "acao": "Manter a API ativada: os jobs do BigQuery que gravam a tabela registram a origem. Etapas fora do Google Cloud podem ser registradas pela mesma API."
+            "recurso": "Fórmula (Data Lineage API — searchLinks)",
+            "acao": "(Tabelas com ao menos uma origem upstream registrada ÷ tabelas consultadas na Data Lineage API) × 100, lendo a primeira página de elos (até 50) na localização da tabela."
+          },
+          {
+            "recurso": "Tratamento de erros",
+            "acao": "Quando os metadados do BigQuery não puderam ser lidos (localização desconhecida) ou a consulta falhou, a tabela fica fora do cálculo e aparece como não verificada."
           }
         ],
         "evidencias": []
@@ -629,8 +645,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — aspecto usage",
-            "acao": "Preenchido pelo próprio catálogo com as consultas feitas às tabelas do BigQuery."
+            "recurso": "Fórmula (Knowledge Catalog — aspecto usage)",
+            "acao": "(Tabelas com total_queries maior que zero no intervalo 30d ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL)."
+          },
+          {
+            "recurso": "Sinal informativo e ausências",
+            "acao": "Nunca gera lacuna de governança. Tabelas sem a métrica informada (ou sem entrada 404) entram no denominador e são contadas à parte nas evidências; falhas de leitura ficam fora do cálculo."
           }
         ],
         "evidencias": [
@@ -682,8 +702,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (FRESHNESS)",
-            "acao": "Verificar se a carga mais recente está dentro do prazo e se o intervalo entre a data do fato e a disponibilização respeita o limite definido pela instituição."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões FRESHNESS, TIMELINESS e TEMPESTIVIDADE (regras suspensas e sem execução ficam fora)."
+          },
+          {
+            "recurso": "Data de modificação (BigQuery — tables.get)",
+            "acao": "O campo lastModifiedTime das tabelas lidas aparece apenas nas evidências coletadas e não entra no cálculo do percentual."
           }
         ],
         "evidencias": [
@@ -1707,12 +1731,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — aspecto contacts",
-            "acao": "Registrar, na entrada de cada tabela, quem atende demandas sobre a informação."
+            "recurso": "Fórmula (Knowledge Catalog — aspecto contacts)",
+            "acao": "(Tabelas com ao menos um contato com nome ou identificador em identities ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL)."
           },
           {
-            "recurso": "Knowledge Catalog — aspecto overview",
-            "acao": "Documentar onde a informação fica disponível, como pedir acesso e os prazos."
+            "recurso": "Ausências e erros",
+            "acao": "Tabela sem entrada no catálogo (404) conta no denominador como sem contatos. Tabelas cuja leitura falhou ficam fora do cálculo e aparecem como não verificadas."
           }
         ],
         "evidencias": []
@@ -1748,8 +1772,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (ACCURACY, VALIDITY)",
-            "acao": "Validar formato, faixa e domínio dos campos; reconciliar com o sistema de origem por meio de regra SQL que consulta a tabela de origem."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões ACCURACY, VALIDITY e ACURACIA."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -1781,12 +1809,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — tabela de controle",
-            "acao": "Registrar cada teste de geração da informação fora da rotina (demanda não periódica, mudança regulamentar, contingência), com início, entrega, prazo e resultado."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = ADAPTABILIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (ADAPTABILIDADE)",
-            "acao": "Asserções SQL que verificam se há teste bem-sucedido de cada cenário dentro da janela definida pela instituição."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, asserções SQL sobre tabelas de controle). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": []
@@ -1821,12 +1849,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — descrições",
-            "acao": "Descrever tabelas e colunas (dicionário de dados)."
+            "recurso": "Fórmula (BigQuery — metadados de schema)",
+            "acao": "(Colunas com description preenchida ÷ total de colunas) × 100, somando todas as tabelas do escopo com metadados lidos (tables.get), incluindo campos aninhados."
           },
           {
-            "recurso": "Knowledge Catalog — aspecto overview",
-            "acao": "Documentar o conteúdo e o uso da informação na entrada da tabela."
+            "recurso": "Evidências complementares e exclusões",
+            "acao": "Tabelas com descrição e tabelas com o aspecto overview no Knowledge Catalog aparecem apenas nas evidências (fora do percentual). Tabelas sem leitura de metadados ficam fora do cálculo e aparecem como não verificadas."
           }
         ],
         "evidencias": []
@@ -1860,12 +1888,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — glossário de negócios",
-            "acao": "Vincular tabelas e colunas a termos com definição padronizada."
+            "recurso": "Regras de qualidade (Dataplex DataScans)",
+            "acao": "Quando há regras executadas com dimension = COMPARABILIDADE, o indicador principal é (regras ativas aprovadas ÷ executadas) × 100 na última execução do scan ativo de cada tabela (regras suspensas e sem execução ficam fora)."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (COMPARABILIDADE)",
-            "acao": "Verificar domínios padronizados contra tabelas de referência, série sem lacunas entre períodos e unidade ou moeda única."
+            "recurso": "Glossário (Knowledge Catalog — lookupEntryLinks)",
+            "acao": "(Tabelas com ao menos um vínculo do tipo definition a um termo de glossário ÷ tabelas consultadas no catálogo) × 100, lendo até 50 vínculos por tabela (na tabela ou nas colunas). Tabela sem entrada (404) conta como sem vínculos; não lidas ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -1901,8 +1929,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (COMPLETENESS, VOLUME)",
-            "acao": "Verificar campos obrigatórios preenchidos e volume esperado de registros."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões COMPLETENESS, VOLUME e COMPLETUDE."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -1934,12 +1966,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — snapshot de tabela",
-            "acao": "Guardar a versão informada no momento da remessa (cópia somente leitura)."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = CONFIABILIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (CONFIABILIDADE)",
-            "acao": "Comparar a versão revisada com o snapshot e apontar desvios acima do limite definido pela instituição."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, comparações contra um snapshot da versão informada). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": []
@@ -1975,8 +2007,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (CONSISTENCY, UNIQUENESS)",
-            "acao": "Verificar chaves sem duplicidade e reconciliar a mesma informação entre fontes por meio de regra SQL."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões CONSISTENCY, UNIQUENESS e CONSISTENCIA."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -2008,12 +2044,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — hash por registro",
-            "acao": "Gravar na carga um hash do conteúdo de cada registro."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = INTEGRIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (INTEGRIDADE)",
-            "acao": "Conferir o conteúdo com o hash e exigir revisão registrada para toda diferença em relação à versão informada."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, conferência de hash e de revisões autorizadas). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": []
@@ -2047,8 +2083,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Data Lineage API",
-            "acao": "Manter a API ativada: os jobs do BigQuery que gravam a tabela registram a origem. Etapas fora do Google Cloud podem ser registradas pela mesma API."
+            "recurso": "Fórmula (Data Lineage API — searchLinks)",
+            "acao": "(Tabelas com ao menos uma origem upstream registrada ÷ tabelas consultadas na Data Lineage API) × 100, lendo a primeira página de elos (até 50) na localização da tabela."
+          },
+          {
+            "recurso": "Tratamento de erros",
+            "acao": "Quando os metadados do BigQuery não puderam ser lidos (localização desconhecida) ou a consulta falhou, a tabela fica fora do cálculo e aparece como não verificada."
           }
         ],
         "evidencias": []
@@ -2082,8 +2122,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — aspecto usage",
-            "acao": "Preenchido pelo próprio catálogo com as consultas feitas às tabelas do BigQuery."
+            "recurso": "Fórmula (Knowledge Catalog — aspecto usage)",
+            "acao": "(Tabelas com total_queries maior que zero no intervalo 30d ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL)."
+          },
+          {
+            "recurso": "Sinal informativo e ausências",
+            "acao": "Nunca gera lacuna de governança. Tabelas sem a métrica informada (ou sem entrada 404) entram no denominador e são contadas à parte nas evidências; falhas de leitura ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -2120,8 +2164,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (FRESHNESS)",
-            "acao": "Verificar se a carga mais recente está dentro do prazo e se o intervalo entre a data do fato e a disponibilização respeita o limite definido pela instituição."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões FRESHNESS, TIMELINESS e TEMPESTIVIDADE (regras suspensas e sem execução ficam fora)."
+          },
+          {
+            "recurso": "Data de modificação (BigQuery — tables.get)",
+            "acao": "O campo lastModifiedTime das tabelas lidas aparece apenas nas evidências coletadas e não entra no cálculo do percentual."
           }
         ],
         "evidencias": []
@@ -2214,12 +2262,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — aspecto contacts",
-            "acao": "Registrar, na entrada de cada tabela, quem atende demandas sobre a informação."
+            "recurso": "Fórmula (Knowledge Catalog — aspecto contacts)",
+            "acao": "(Tabelas com ao menos um contato com nome ou identificador em identities ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL)."
           },
           {
-            "recurso": "Knowledge Catalog — aspecto overview",
-            "acao": "Documentar onde a informação fica disponível, como pedir acesso e os prazos."
+            "recurso": "Ausências e erros",
+            "acao": "Tabela sem entrada no catálogo (404) conta no denominador como sem contatos. Tabelas cuja leitura falhou ficam fora do cálculo e aparecem como não verificadas."
           }
         ],
         "evidencias": []
@@ -2255,8 +2303,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (ACCURACY, VALIDITY)",
-            "acao": "Validar formato, faixa e domínio dos campos; reconciliar com o sistema de origem por meio de regra SQL que consulta a tabela de origem."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões ACCURACY, VALIDITY e ACURACIA."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -2288,12 +2340,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — tabela de controle",
-            "acao": "Registrar cada teste de geração da informação fora da rotina (demanda não periódica, mudança regulamentar, contingência), com início, entrega, prazo e resultado."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = ADAPTABILIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (ADAPTABILIDADE)",
-            "acao": "Asserções SQL que verificam se há teste bem-sucedido de cada cenário dentro da janela definida pela instituição."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, asserções SQL sobre tabelas de controle). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": []
@@ -2328,12 +2380,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — descrições",
-            "acao": "Descrever tabelas e colunas (dicionário de dados)."
+            "recurso": "Fórmula (BigQuery — metadados de schema)",
+            "acao": "(Colunas com description preenchida ÷ total de colunas) × 100, somando todas as tabelas do escopo com metadados lidos (tables.get), incluindo campos aninhados."
           },
           {
-            "recurso": "Knowledge Catalog — aspecto overview",
-            "acao": "Documentar o conteúdo e o uso da informação na entrada da tabela."
+            "recurso": "Evidências complementares e exclusões",
+            "acao": "Tabelas com descrição e tabelas com o aspecto overview no Knowledge Catalog aparecem apenas nas evidências (fora do percentual). Tabelas sem leitura de metadados ficam fora do cálculo e aparecem como não verificadas."
           }
         ],
         "evidencias": []
@@ -2367,12 +2419,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — glossário de negócios",
-            "acao": "Vincular tabelas e colunas a termos com definição padronizada."
+            "recurso": "Regras de qualidade (Dataplex DataScans)",
+            "acao": "Quando há regras executadas com dimension = COMPARABILIDADE, o indicador principal é (regras ativas aprovadas ÷ executadas) × 100 na última execução do scan ativo de cada tabela (regras suspensas e sem execução ficam fora)."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (COMPARABILIDADE)",
-            "acao": "Verificar domínios padronizados contra tabelas de referência, série sem lacunas entre períodos e unidade ou moeda única."
+            "recurso": "Glossário (Knowledge Catalog — lookupEntryLinks)",
+            "acao": "(Tabelas com ao menos um vínculo do tipo definition a um termo de glossário ÷ tabelas consultadas no catálogo) × 100, lendo até 50 vínculos por tabela (na tabela ou nas colunas). Tabela sem entrada (404) conta como sem vínculos; não lidas ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -2408,8 +2460,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (COMPLETENESS, VOLUME)",
-            "acao": "Verificar campos obrigatórios preenchidos e volume esperado de registros."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões COMPLETENESS, VOLUME e COMPLETUDE."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -2441,12 +2497,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — snapshot de tabela",
-            "acao": "Guardar a versão informada no momento da remessa (cópia somente leitura)."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = CONFIABILIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (CONFIABILIDADE)",
-            "acao": "Comparar a versão revisada com o snapshot e apontar desvios acima do limite definido pela instituição."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, comparações contra um snapshot da versão informada). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": []
@@ -2482,8 +2538,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (CONSISTENCY, UNIQUENESS)",
-            "acao": "Verificar chaves sem duplicidade e reconciliar a mesma informação entre fontes por meio de regra SQL."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões CONSISTENCY, UNIQUENESS e CONSISTENCIA."
+          },
+          {
+            "recurso": "Regras incluídas e excluídas",
+            "acao": "Cada regra executada tem peso igual (critério do Dataplex). Regras suspensas, regras sem execução e scans duplicados ignorados ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -2515,12 +2575,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "BigQuery — hash por registro",
-            "acao": "Gravar na carga um hash do conteúdo de cada registro."
+            "recurso": "Fórmula (Dataplex DataScans — dimensão personalizada)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, filtrando regras com dimension = INTEGRIDADE."
           },
           {
-            "recurso": "Dataplex — regras de qualidade (INTEGRIDADE)",
-            "acao": "Conferir o conteúdo com o hash e exigir revisão registrada para toda diferença em relação à versão informada."
+            "recurso": "Sem fonte automática",
+            "acao": "O painel lê apenas o resultado das regras cadastradas pela instituição (por exemplo, conferência de hash e de revisões autorizadas). Regras suspensas ou sem execução ficam fora; sem regras executadas, nenhum percentual é calculado."
           }
         ],
         "evidencias": []
@@ -2554,8 +2614,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Data Lineage API",
-            "acao": "Manter a API ativada: os jobs do BigQuery que gravam a tabela registram a origem. Etapas fora do Google Cloud podem ser registradas pela mesma API."
+            "recurso": "Fórmula (Data Lineage API — searchLinks)",
+            "acao": "(Tabelas com ao menos uma origem upstream registrada ÷ tabelas consultadas na Data Lineage API) × 100, lendo a primeira página de elos (até 50) na localização da tabela."
+          },
+          {
+            "recurso": "Tratamento de erros",
+            "acao": "Quando os metadados do BigQuery não puderam ser lidos (localização desconhecida) ou a consulta falhou, a tabela fica fora do cálculo e aparece como não verificada."
           }
         ],
         "evidencias": []
@@ -2589,8 +2653,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Knowledge Catalog — aspecto usage",
-            "acao": "Preenchido pelo próprio catálogo com as consultas feitas às tabelas do BigQuery."
+            "recurso": "Fórmula (Knowledge Catalog — aspecto usage)",
+            "acao": "(Tabelas com total_queries maior que zero no intervalo 30d ÷ tabelas consultadas no catálogo) × 100, lido em entries.get (view=ALL)."
+          },
+          {
+            "recurso": "Sinal informativo e ausências",
+            "acao": "Nunca gera lacuna de governança. Tabelas sem a métrica informada (ou sem entrada 404) entram no denominador e são contadas à parte nas evidências; falhas de leitura ficam fora do cálculo."
           }
         ],
         "evidencias": []
@@ -2627,8 +2695,12 @@
         "porRegrasPersonalizadas": false,
         "medicao": [
           {
-            "recurso": "Dataplex — regras de qualidade (FRESHNESS)",
-            "acao": "Verificar se a carga mais recente está dentro do prazo e se o intervalo entre a data do fato e a disponibilização respeita o limite definido pela instituição."
+            "recurso": "Fórmula (Dataplex DataScans)",
+            "acao": "(Regras ativas aprovadas ÷ regras ativas executadas) × 100 na última execução do scan ativo de cada tabela, somando as dimensões FRESHNESS, TIMELINESS e TEMPESTIVIDADE (regras suspensas e sem execução ficam fora)."
+          },
+          {
+            "recurso": "Data de modificação (BigQuery — tables.get)",
+            "acao": "O campo lastModifiedTime das tabelas lidas aparece apenas nas evidências coletadas e não entra no cálculo do percentual."
           }
         ],
         "evidencias": []
