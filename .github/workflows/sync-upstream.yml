@@ -1,0 +1,182 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Sync upstream KC Business UI
+
+on:
+  schedule:
+    # Toda segunda-feira às 09:00 BRT (12:00 UTC)
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'Branch oficial para sincronizar (ex.: main ou v-1.5.0)'
+        required: false
+        default: 'main'
+        type: string
+      dry_run:
+        description: 'Somente verificar conflitos (não envia branch nem abre PR)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UPSTREAM_URL: https://github.com/GoogleCloudPlatform/knowledge-catalog-business-user-interface.git
+      UPSTREAM_REF: ${{ inputs.upstream_ref || 'main' }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+      BASE_BRANCH: dev
+      SYNC_BRANCH: sync/upstream
+
+    steps:
+      - name: Checkout do repositório (histórico completo)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ env.BASE_BRANCH }}
+          fetch-depth: 0
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '20'
+
+      - name: Buscar atualizações do upstream e testar merge
+        id: sync
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream "$UPSTREAM_URL"
+          git fetch upstream "$UPSTREAM_REF"
+
+          if git merge-base --is-ancestor "upstream/$UPSTREAM_REF" HEAD; then
+            echo "Já está sincronizado com upstream/$UPSTREAM_REF."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git checkout -B "$SYNC_BRANCH"
+          if git merge --no-edit "upstream/$UPSTREAM_REF"; then
+            echo "Merge limpo com upstream/$UPSTREAM_REF (sem conflitos)."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U > /tmp/conflicts.txt
+            git merge --abort
+            echo "Conflitos detectados ao mesclar upstream/$UPSTREAM_REF:"
+            cat /tmp/conflicts.txt
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validar testes, lint e build (somente quando o merge é limpo)
+        id: verify
+        if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.conflict == 'false'
+        continue-on-error: true
+        run: |
+          npm install -f
+          npm --prefix backend install
+          npm --prefix backend test
+          npx vitest run src/component/RC18/ src/component/GlobalSidebar/GlobalSidebar.test.tsx src/routes/Routing.test.tsx
+          npx eslint src/component/RC18 src/component/GlobalSidebar/GlobalSidebar.tsx
+          npm run build
+
+      - name: Resumo em modo dry-run
+        if: steps.sync.outputs.changed == 'true' && env.DRY_RUN == 'true'
+        env:
+          CONFLICT: ${{ steps.sync.outputs.conflict }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          echo "Modo dry-run ativo: nenhuma branch foi enviada e nenhum PR foi aberto."
+          echo "conflict=${CONFLICT} verify=${VERIFY_OUTCOME}"
+
+      - name: Enviar branch e abrir ou atualizar Pull Request
+        if: >-
+          steps.sync.outputs.changed == 'true' &&
+          steps.sync.outputs.conflict == 'false' &&
+          steps.verify.outcome == 'success' &&
+          env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push --force-with-lease origin "$SYNC_BRANCH"
+          PR_NUM="$(gh pr list --base "$BASE_BRANCH" --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -z "$PR_NUM" ]; then
+            gh pr create \
+              --base "$BASE_BRANCH" \
+              --head "$SYNC_BRANCH" \
+              --title "chore: sync upstream ($UPSTREAM_REF)" \
+              --body "Sincronização automática a partir de \`GoogleCloudPlatform/knowledge-catalog-business-user-interface\` (\`$UPSTREAM_REF\`).
+
+          - Merge sem conflitos
+          - Testes do backend, frontend (RC 18, GlobalSidebar e Routing), lint e build passaram.
+
+          Revise e aprove antes de levar para \`main\`."
+          else
+            gh pr comment "$PR_NUM" --body "Branch atualizada com os commits mais recentes de \`upstream/$UPSTREAM_REF\`. Testes, lint e build passaram."
+          fi
+
+      - name: Abrir Issue quando houver conflito ou falha de testes
+        if: >-
+          steps.sync.outputs.changed == 'true' &&
+          (steps.sync.outputs.conflict == 'true' || steps.verify.outcome == 'failure') &&
+          env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFLICT: ${{ steps.sync.outputs.conflict }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CONFLICT" = "true" ]; then
+            TITLE="Conflito ao sincronizar upstream ($UPSTREAM_REF)"
+            {
+              echo "Há novas atualizações em \`upstream/$UPSTREAM_REF\`, mas o merge automático encontrou conflito nos arquivos abaixo:"
+              echo ""
+              sed 's/^/- `/' /tmp/conflicts.txt | sed 's/$/`/'
+              echo ""
+              echo "Nenhuma branch foi alterada. Para resolver localmente:"
+              echo '```bash'
+              echo "git fetch upstream && git checkout -b sync/upstream-manual $BASE_BRANCH && git merge upstream/$UPSTREAM_REF"
+              echo '```'
+              echo ""
+              echo "Execução: $RUN_URL"
+            } > /tmp/issue_body.md
+          else
+            TITLE="Falha nos testes ao sincronizar upstream ($UPSTREAM_REF)"
+            {
+              echo "O merge com \`upstream/$UPSTREAM_REF\` não teve conflito de texto, mas os testes/build falharam."
+              echo ""
+              echo "Nenhuma branch foi alterada. Confira os logs da execução:"
+              echo "$RUN_URL"
+            } > /tmp/issue_body.md
+          fi
+
+          EXISTING="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')"
+          if [ -z "$EXISTING" ]; then
+            gh issue create --title "$TITLE" --body-file /tmp/issue_body.md
+          else
+            gh issue comment "$EXISTING" --body-file /tmp/issue_body.md
+          fi
