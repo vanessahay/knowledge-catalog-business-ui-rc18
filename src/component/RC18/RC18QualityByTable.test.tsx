@@ -348,4 +348,40 @@ describe('RC18QualityByTable', () => {
     expect(screen.getByLabelText('Contatos: sem entrada no catálogo')).toBeInTheDocument();
     expect(screen.getByLabelText('Glossário: sem entrada no catálogo')).toBeInTheDocument();
   });
+
+  it('mostra contagens cruzadas nos seletores de Situação e Dimensão e permite limpar filtros', () => {
+    const onDimensionFilterChange = vi.fn();
+    const onStatusFilterChange = vi.fn();
+    const acuracia = demoOverview.dimensionGroups.find((g) => g.id === 'acuracia')!;
+    const acuraciaFailed = acuracia.rules.filter((r) => r.executed && r.passed === false && !r.suspended).length;
+
+    render(
+      <RC18QualityByTable
+        groups={demoOverview.dimensionGroups}
+        unmappedRules={demoOverview.unmappedRules}
+        tables={demoOverview.tableSummaries}
+        catalogByTable={demoOverview.catalogByTable}
+        isDemo={true}
+        subView="regras"
+        onSubViewChange={vi.fn()}
+        dimensionFilter="acuracia"
+        onDimensionFilterChange={onDimensionFilterChange}
+        statusFilter="reprovadas"
+        onStatusFilterChange={onStatusFilterChange}
+        tableStatusFilter="todas"
+        onTableStatusFilterChange={vi.fn()}
+      />
+    );
+
+    // Com "Somente reprovadas", o seletor de Dimensão mostra a quantidade de reprovadas (não o total da dimensão)
+    expect(screen.getByText(`Acurácia (${acuraciaFailed})`)).toBeVisible();
+    expect(screen.getByText(`Somente reprovadas (${acuraciaFailed})`)).toBeVisible();
+    expect(screen.getByTestId('rc18-regras-contagem')).toHaveTextContent(
+      `Exibindo ${acuraciaFailed} de ${acuracia.rules.length} regra(s) em Acurácia`
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(onStatusFilterChange).toHaveBeenCalledWith('todas');
+    expect(onDimensionFilterChange).toHaveBeenCalledWith('');
+  });
 });

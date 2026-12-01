@@ -170,6 +170,26 @@ const breakableName = (name: string): React.ReactNode =>
     </React.Fragment>
   ));
 
+const matchesRuleStatus = (r: Rc18Rule, status: RulesStatusFilter): boolean => {
+  if (status === 'todas') return true;
+  if (status === 'reprovadas') return r.executed && r.passed === false && !r.suspended;
+  if (status === 'sem_execucao') return !r.executed && !r.suspended;
+  if (status === 'aprovadas') return r.executed && r.passed === true && !r.suspended;
+  if (status === 'suspensas') return r.suspended;
+  return true;
+};
+
+const matchesRuleDimension = (r: Rc18Rule, dimensionFilter: string): boolean => {
+  if (!dimensionFilter) return true;
+  return dimensionFilter === SEM_CORRESPONDENCIA ? r.dimensionId === null : r.dimensionId === dimensionFilter;
+};
+
+const matchesRuleSearch = (r: Rc18Rule, query: string): boolean => {
+  if (!query) return true;
+  const hay = `${r.ruleName} ${r.description ?? ''} ${r.tableKey} ${r.column} ${r.dimensionName ?? ''} ${r.dimension}`.toLowerCase();
+  return hay.includes(query);
+};
+
 const RC18QualityByTable: React.FC<Props> = ({
   groups,
   unmappedRules,
@@ -230,25 +250,67 @@ const RC18QualityByTable: React.FC<Props> = ({
     });
   }, [groups, unmappedRules]);
 
+  const normalizedSearch = searchText.trim().toLowerCase();
+
   const visibleRules = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    return allRules.filter((r) => {
-      if (dimensionFilter) {
-        const ok = dimensionFilter === SEM_CORRESPONDENCIA ? r.dimensionId === null : r.dimensionId === dimensionFilter;
-        if (!ok) return false;
-      }
-      if (tableFilter && r.canonicalKey !== tableFilter) return false;
-      if (statusFilter === 'reprovadas' && !(r.executed && r.passed === false && !r.suspended)) return false;
-      if (statusFilter === 'sem_execucao' && !(!r.executed && !r.suspended)) return false;
-      if (statusFilter === 'aprovadas' && !(r.executed && r.passed === true && !r.suspended)) return false;
-      if (statusFilter === 'suspensas' && !r.suspended) return false;
-      if (q) {
-        const hay = `${r.ruleName} ${r.description ?? ''} ${r.tableKey} ${r.column} ${r.dimensionName ?? ''} ${r.dimension}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [allRules, dimensionFilter, tableFilter, statusFilter, searchText]);
+    return allRules.filter(
+      (r) =>
+        matchesRuleDimension(r, dimensionFilter) &&
+        (!tableFilter || r.canonicalKey === tableFilter) &&
+        matchesRuleStatus(r, statusFilter) &&
+        matchesRuleSearch(r, normalizedSearch)
+    );
+  }, [allRules, dimensionFilter, tableFilter, statusFilter, normalizedSearch]);
+
+  // Contagens cruzadas para os seletores refletirem os demais filtros ativos (ex.: com "Somente reprovadas",
+  // cada dimensão mostra quantas regras reprovadas tem, e não o total da dimensão).
+  const statusCounts = useMemo(() => {
+    const counts: Record<RulesStatusFilter, number> = {
+      todas: 0,
+      reprovadas: 0,
+      sem_execucao: 0,
+      aprovadas: 0,
+      suspensas: 0,
+    };
+    for (const r of allRules) {
+      if (!matchesRuleDimension(r, dimensionFilter)) continue;
+      if (tableFilter && r.canonicalKey !== tableFilter) continue;
+      if (!matchesRuleSearch(r, normalizedSearch)) continue;
+      counts.todas += 1;
+      if (r.suspended) counts.suspensas += 1;
+      else if (!r.executed) counts.sem_execucao += 1;
+      else if (r.passed === false) counts.reprovadas += 1;
+      else if (r.passed === true) counts.aprovadas += 1;
+    }
+    return counts;
+  }, [allRules, dimensionFilter, tableFilter, normalizedSearch]);
+
+  const dimensionCounts = useMemo(() => {
+    const byId = new Map<string, number>();
+    let total = 0;
+    for (const r of allRules) {
+      if (!matchesRuleStatus(r, statusFilter)) continue;
+      if (tableFilter && r.canonicalKey !== tableFilter) continue;
+      if (!matchesRuleSearch(r, normalizedSearch)) continue;
+      total += 1;
+      const key = r.dimensionId ?? SEM_CORRESPONDENCIA;
+      byId.set(key, (byId.get(key) ?? 0) + 1);
+    }
+    return { total, byId };
+  }, [allRules, statusFilter, tableFilter, normalizedSearch]);
+
+  const tableCounts = useMemo(() => {
+    const byKey = new Map<string, number>();
+    let total = 0;
+    for (const r of allRules) {
+      if (!matchesRuleStatus(r, statusFilter)) continue;
+      if (!matchesRuleDimension(r, dimensionFilter)) continue;
+      if (!matchesRuleSearch(r, normalizedSearch)) continue;
+      total += 1;
+      byKey.set(r.canonicalKey, (byKey.get(r.canonicalKey) ?? 0) + 1);
+    }
+    return { total, byKey };
+  }, [allRules, statusFilter, dimensionFilter, normalizedSearch]);
 
   const visibleTables = useMemo(() => {
     const q = searchText.trim().toLowerCase();
@@ -335,6 +397,24 @@ const RC18QualityByTable: React.FC<Props> = ({
 
   const safeDimensionValue = validDimensionIds.has(dimensionFilter) ? dimensionFilter : '';
   const safeTableValue = validTableKeys.has(tableFilter) ? tableFilter : '';
+  const selectedDimensionMeta =
+    safeDimensionValue === SEM_CORRESPONDENCIA
+      ? { name: 'Sem correspondência', total: unmappedRules.length }
+      : safeDimensionValue
+      ? (() => {
+          const g = groups.find((item) => item.id === safeDimensionValue);
+          return g ? { name: g.name, total: g.rules.length } : null;
+        })()
+      : null;
+  const hasActiveRuleFilters =
+    statusFilter !== 'todas' || Boolean(safeDimensionValue) || Boolean(safeTableValue) || normalizedSearch !== '';
+
+  const clearRuleFilters = () => {
+    onStatusFilterChange('todas');
+    onDimensionFilterChange('');
+    setTableFilter('');
+    setSearchText('');
+  };
 
   return (
     <Box
@@ -410,13 +490,13 @@ const RC18QualityByTable: React.FC<Props> = ({
                 label="Situação"
                 value={statusFilter}
                 onChange={(e) => onStatusFilterChange(e.target.value as RulesStatusFilter)}
-                sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: '175px' } }}
+                sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: '195px' } }}
               >
-                <MenuItem value="todas">Todas</MenuItem>
-                <MenuItem value="reprovadas">Somente reprovadas</MenuItem>
-                <MenuItem value="sem_execucao">Sem execução</MenuItem>
-                <MenuItem value="aprovadas">Aprovadas</MenuItem>
-                <MenuItem value="suspensas">Suspensas</MenuItem>
+                <MenuItem value="todas">Todas ({statusCounts.todas})</MenuItem>
+                <MenuItem value="reprovadas">Somente reprovadas ({statusCounts.reprovadas})</MenuItem>
+                <MenuItem value="sem_execucao">Sem execução ({statusCounts.sem_execucao})</MenuItem>
+                <MenuItem value="aprovadas">Aprovadas ({statusCounts.aprovadas})</MenuItem>
+                <MenuItem value="suspensas">Suspensas ({statusCounts.suspensas})</MenuItem>
               </TextField>
 
               <TextField
@@ -425,17 +505,19 @@ const RC18QualityByTable: React.FC<Props> = ({
                 label="Dimensão"
                 value={safeDimensionValue}
                 onChange={(e) => onDimensionFilterChange(e.target.value)}
-                sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: '190px' } }}
+                sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: '205px' } }}
                 slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               >
-                <MenuItem value="">Todas as dimensões</MenuItem>
+                <MenuItem value="">Todas as dimensões ({dimensionCounts.total})</MenuItem>
                 {groups.map((g) => (
                   <MenuItem key={g.id} value={g.id}>
-                    {g.name} ({g.rules.length})
+                    {g.name} ({dimensionCounts.byId.get(g.id) ?? 0})
                   </MenuItem>
                 ))}
                 {unmappedRules.length > 0 && (
-                  <MenuItem value={SEM_CORRESPONDENCIA}>Sem correspondência ({unmappedRules.length})</MenuItem>
+                  <MenuItem value={SEM_CORRESPONDENCIA}>
+                    Sem correspondência ({dimensionCounts.byId.get(SEM_CORRESPONDENCIA) ?? 0})
+                  </MenuItem>
                 )}
               </TextField>
 
@@ -445,13 +527,13 @@ const RC18QualityByTable: React.FC<Props> = ({
                 label="Tabela"
                 value={safeTableValue}
                 onChange={(e) => setTableFilter(e.target.value)}
-                sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: '190px' } }}
+                sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: '205px' } }}
                 slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               >
-                <MenuItem value="">Todas as tabelas</MenuItem>
+                <MenuItem value="">Todas as tabelas ({tableCounts.total})</MenuItem>
                 {tables.map((t) => (
                   <MenuItem key={t.canonicalKey} value={t.canonicalKey}>
-                    {t.fullTableName}
+                    {t.fullTableName} ({tableCounts.byKey.get(t.canonicalKey) ?? 0})
                   </MenuItem>
                 ))}
               </TextField>
@@ -477,10 +559,30 @@ const RC18QualityByTable: React.FC<Props> = ({
       {/* Sub-aba Regras */}
       {subView === 'regras' && (
         <Box>
-          <Box sx={{ px: '20px', py: '8px', borderBottom: '1px solid #F1F3F4', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Box sx={{ px: '20px', py: '8px', borderBottom: '1px solid #F1F3F4', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <Typography sx={{ fontSize: '12px', color: '#575757' }} data-testid="rc18-regras-contagem">
-              Exibindo {visibleRules.length} de {allRules.length} regra(s)
+              {selectedDimensionMeta
+                ? `Exibindo ${visibleRules.length} de ${selectedDimensionMeta.total} regra(s) em ${selectedDimensionMeta.name}`
+                : `Exibindo ${visibleRules.length} de ${allRules.length} regra(s)`}
             </Typography>
+            {hasActiveRuleFilters && (
+              <Button
+                size="small"
+                onClick={clearRuleFilters}
+                sx={{
+                  p: 0,
+                  minWidth: 0,
+                  textTransform: 'none',
+                  fontFamily: '"Google Sans", sans-serif',
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  color: '#0B57D0',
+                  '&:hover': { backgroundColor: 'transparent', textDecoration: 'underline' },
+                }}
+              >
+                Limpar filtros
+              </Button>
+            )}
           </Box>
           <TableContainer>
             <Table sx={{ minWidth: 760 }} size="small" title="Regras de qualidade">
