@@ -1,0 +1,59 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: CI — Testes e Build
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Testes, lint e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '20'
+
+      - name: Instalar dependências
+        run: |
+          npm install -f
+          npm --prefix backend install
+
+      - name: Testes do backend (regras, rota e fixture)
+        run: npm --prefix backend test
+
+      - name: Testes do frontend (RC 18, sidebar e rotas)
+        run: npx vitest run src/component/RC18/ src/component/GlobalSidebar/GlobalSidebar.test.tsx src/routes/Routing.test.tsx
+
+      - name: Lint (RC 18 e sidebar)
+        run: npx eslint src/component/RC18 src/component/GlobalSidebar/GlobalSidebar.tsx
+
+      - name: TypeScript e build de produção
+        run: npm run build
