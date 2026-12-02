@@ -579,35 +579,48 @@ cd painel-rc18
 Pré-requisitos: `gcloud` autenticado com permissão de administrar o projeto e um **OAuth Client ID** do tipo
 *Web application* (https://console.cloud.google.com/auth/clients).
 
-O script pergunta projeto, região, OAuth Client ID, e-mail do administrador e modo de identidade. Em seguida, ele:
+O script pergunta projeto, região, OAuth Client ID, e-mail do administrador, modo de identidade e modo de acesso no
+Cloud Run (privado ou público na borda). Em seguida, ele:
 
-1. habilita as APIs (Cloud Run, Cloud Build, Artifact Registry, Resource Manager, BigQuery, Dataplex e Data Lineage);
+1. habilita as APIs (Cloud Run, Cloud Build, Artifact Registry, Cloud Storage, Resource Manager, BigQuery, Dataplex e
+   Data Lineage);
 2. cria uma conta de serviço dedicada para o runtime (`kc-business-ui-run`), sem papéis de dados no modo OAuth do
-   usuário;
-3. cria o repositório no Artifact Registry, constrói a imagem com o Cloud Build e publica o serviço com
-   `--max-instances=5`.
+   usuário (ou apenas com os 6 papéis de metadados no modo conta de serviço);
+3. cria o repositório no Artifact Registry e um bucket regional de staging (`<projeto>-cb-<regiao>`, com acesso
+   uniforme e prevenção de acesso público);
+4. cria uma conta de serviço dedicada para o Cloud Build (`kc-business-ui-build`) com privilégio mínimo
+   (`roles/logging.logWriter` no projeto, `roles/storage.objectViewer` no bucket de staging e
+   `roles/artifactregistry.writer` no repositório) — garantindo o build mesmo em organizações com
+   `iam.automaticIamGrantsForDefaultServiceAccounts` ativa;
+5. constrói a imagem no Cloud Build regional (`CLOUD_LOGGING_ONLY`) usando `.gcloudignore` e publica o serviço no Cloud
+   Run com `--max-instances=5`.
 
-Ao final, cadastre a URL do serviço no OAuth Client: em *Authorized JavaScript origins* (`https://SEU-SERVICO.run.app`)
-e em *Authorized redirect URIs* (`https://SEU-SERVICO.run.app` e `https://SEU-SERVICO.run.app/auth/google/callback`).
+Por padrão, o instalador publica o serviço em modo **privado (`--no-allow-unauthenticated`)**, compatível com políticas
+corporativas como `iam.allowedPolicyMemberDomains` (Domain Restricted Sharing) e com o Identity-Aware Proxy (IAP).
+Nesse modo, o instalador pode conceder `roles/run.invoker` a um usuário ou grupo inicial; para testar pela sua estação
+use `gcloud run services proxy`, e em produção publique atrás de um Load Balancer com IAP. Se a organização permitir e
+você quiser abrir a tela de login diretamente na URL `.run.app` sem IAP, escolha a opção **público na borda
+(`--allow-unauthenticated`)** — as rotas `/api` continuam exigindo um token Google válido.
 
-O serviço é publicado com `--allow-unauthenticated` porque o navegador precisa carregar a página de login; as rotas
-`/api` exigem um token Google válido. Para restringir também o acesso à página, use `--no-allow-unauthenticated`
-com o Identity-Aware Proxy.
+Ao final, cadastre a URL usada pelo navegador no OAuth Client: em *Authorized JavaScript origins* (`https://SEU-DOMINIO`
+ou `http://localhost:8080` via proxy local) e em *Authorized redirect URIs* (a mesma origem e `<origem>/auth/google/callback`).
 
 ### Opção 2 — comandos manuais
 
 ```bash
 export PROJECT_ID="seu-projeto-gcp"
-export REGION="us-central1"
+export REGION="southamerica-east1"
 export REPO_NAME="knowledge-catalog-ui-repo"
 export SERVICE_NAME="knowledge-catalog-ui"
 export CLIENT_ID="seu-client-id.apps.googleusercontent.com"
 export ADMIN_EMAIL="admin@sua-empresa.com"
 export SA_EMAIL="kc-business-ui-run@${PROJECT_ID}.iam.gserviceaccount.com"
+export BUILD_SA_EMAIL="kc-business-ui-build@${PROJECT_ID}.iam.gserviceaccount.com"
+export BUILD_BUCKET="${PROJECT_ID}-cb-${REGION}"
 
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  cloudresourcemanager.googleapis.com bigquery.googleapis.com dataplex.googleapis.com \
-  datalineage.googleapis.com --project="$PROJECT_ID"
+  storage.googleapis.com cloudresourcemanager.googleapis.com bigquery.googleapis.com \
+  dataplex.googleapis.com datalineage.googleapis.com --project="$PROJECT_ID"
 
 gcloud iam service-accounts create kc-business-ui-run \
   --display-name="Knowledge Catalog Business UI (runtime)" --project="$PROJECT_ID"
@@ -615,15 +628,47 @@ gcloud iam service-accounts create kc-business-ui-run \
 gcloud artifacts repositories create "$REPO_NAME" \
   --repository-format=docker --location="$REGION" --project="$PROJECT_ID"
 
-IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:latest"
-gcloud builds submit . --tag "$IMAGE" --project="$PROJECT_ID"
+gcloud storage buckets create "gs://${BUILD_BUCKET}" \
+  --project="$PROJECT_ID" --location="$REGION" \
+  --uniform-bucket-level-access --public-access-prevention
 
+gcloud iam service-accounts create kc-business-ui-build \
+  --display-name="Knowledge Catalog Business UI (Cloud Build)" --project="$PROJECT_ID"
+
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:${BUILD_SA_EMAIL}" --role=roles/logging.logWriter --condition=None
+gcloud storage buckets add-iam-policy-binding "gs://${BUILD_BUCKET}" \
+  --member="serviceAccount:${BUILD_SA_EMAIL}" --role=roles/storage.objectViewer
+gcloud artifacts repositories add-iam-policy-binding "$REPO_NAME" \
+  --location="$REGION" --project="$PROJECT_ID" \
+  --member="serviceAccount:${BUILD_SA_EMAIL}" --role=roles/artifactregistry.writer
+
+IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:latest"
+CLOUDBUILD_CFG="$(mktemp)"
+cat > "$CLOUDBUILD_CFG" <<EOF
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '${IMAGE}', '.']
+images: ['${IMAGE}']
+options:
+  logging: CLOUD_LOGGING_ONLY
+EOF
+
+gcloud builds submit . --region="$REGION" \
+  --service-account="projects/${PROJECT_ID}/serviceAccounts/${BUILD_SA_EMAIL}" \
+  --config="$CLOUDBUILD_CFG" \
+  --gcs-source-staging-dir="gs://${BUILD_BUCKET}/source" \
+  --project="$PROJECT_ID"
+rm -f "$CLOUDBUILD_CFG"
+
+# Use --no-allow-unauthenticated (padrão seguro / compatível com iam.allowedPolicyMemberDomains)
+# ou --allow-unauthenticated se quiser abrir a tela de login direto na URL .run.app sem IAP.
 gcloud run deploy "$SERVICE_NAME" \
   --image "$IMAGE" \
   --service-account="$SA_EMAIL" \
   --platform managed \
   --region "$REGION" \
-  --allow-unauthenticated \
+  --no-allow-unauthenticated \
   --port 8080 \
   --max-instances=5 \
   --concurrency=80 \
@@ -854,15 +899,21 @@ O que foi validado em projetos reais e o que ainda não foi:
   com as dimensões `ADAPTABILIDADE`, `COMPARABILIDADE`, `CONFIABILIDADE` e `INTEGRIDADE` e regras que consultam
   outras tabelas. O painel leu os mesmos resultados devolvidos pelo Dataplex. A API recusa nomes de dimensão em
   minúsculas ou com mais de 30 caracteres.
-- Termos de glossário (`lookupEntryLinks`): validado no modo OAuth do usuário, com vínculos de coluna criados pela
-  API. No modo conta de serviço não foi executado; o papel `roles/dataplex.catalogViewer`, que o instalador
-  concede, contém as permissões `dataplex.entries.get`, `dataplex.entryLinks.get` e `dataplex.glossaryTerms.get`.
-- **Ainda não validado**: nesta versão (coleta REST), a leitura completa no modo conta de serviço em um serviço do
-  Cloud Run — coberta por testes automatizados e pelo despacho de identidade em execução local; regras suspensas e
-  regras `templateReference` em DataScans reais — cobertas por testes com o formato da API; o login pelo navegador
-  em um serviço criado pelo instalador (isto é, com `GOOGLE_OAUTH_CLIENT_ID` definido); o modo OAuth com um usuário
-  de privilégio mínimo (os testes usaram um administrador do projeto); projetos com mais de 50 DataScans de
-  qualidade.
+- Validado em um segundo projeto real (`southamerica-east1`), sob políticas corporativas
+  (`iam.allowedPolicyMemberDomains` e `iam.automaticIamGrantsForDefaultServiceAccounts`), no modo **conta de serviço**
+  (`IS_SERVICE_ACCOUNT=true`) com Cloud Run privado (`--no-allow-unauthenticated`) e SA dedicada de build:
+  - coleta REST completa via Cloud Run (`dataScans.list`/`get`, `tables.get`, `entries.get`, `lookupEntryLinks` e
+    `searchLinks`), medindo todas as 12 dimensões sem diagnósticos (`13/19` regras aprovadas, `2` termos de glossário
+    vinculados e `1` elo de origem na linhagem) tanto em `location=global` quanto em `location=southamerica-east1`;
+  - segurança negativa: requisição sem cabeçalhos → `403` no Cloud Run; sem token do app ou token inválido → `401`;
+    `GOOGLE_OAUTH_CLIENT_ID` divergente → `401`; `ALLOWED_EMAIL_DOMAINS` não permitido → `403`; leitura de linhas
+    (`/api/v1/get-sample-data`) → `403` (`bigquery.tables.getData` negado com os 6 papéis de metadados);
+  - ciclo completo do [kit RC 18](rc18-kit/README.md) (`criar-demo.sh` e `remover-demo.sh`) em `southamerica-east1`.
+- **Ainda não validado**: execução interativa da versão atualizada de `deploy-gcp.sh` de ponta a ponta (os comandos
+  subjacentes — SA de build, bucket regional e deploy privado — foram validados individualmente no segundo projeto);
+  regras suspensas e regras `templateReference` em DataScans reais (cobertas por testes com o formato da API); login
+  pelo navegador em um serviço com `GOOGLE_OAUTH_CLIENT_ID` definido ou atrás de IAP; modo OAuth com usuário de
+  privilégio mínimo (os testes usaram administrador do projeto); projetos com mais de 50 DataScans de qualidade.
 
 ---
 

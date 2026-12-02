@@ -1,0 +1,20 @@
+# Arquivos ignorados no upload para o Cloud Build.
+# Mantém Dockerfile, entrypoint.sh, código do frontend/backend e arquivos de build.
+.gcloudignore
+.git
+.gitignore
+.github/
+
+#!include:.gitignore
+
+# Dependências locais e arquivos não usados na construção da imagem
+backend/node_modules/
+rc18-kit/
+deploy-gcp.sh
+*.md
+test/
+src/**/*.test.ts
+src/**/*.test.tsx
+src/**/__tests__/
+backend/**/*.test.js
+backend/**/__tests__/
